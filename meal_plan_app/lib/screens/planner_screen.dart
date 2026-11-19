@@ -1,90 +1,63 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../controller/planner_controller.dart';
+import '../models/planner_model.dart';
 import '../widgets/bottom_navigation_bar_widget.dart';
 import '../widgets/planner_sheet.dart';
-import '../data/recipe_data.dart';
 import '../theme.dart';
 import 'detail_screen.dart';
 
-class PlannedRecipe {
-  final String recipeId;
-  String day;
-  String mealType;
+class PlannerScreen extends ConsumerWidget {
+  const PlannerScreen({super.key});
 
-  PlannedRecipe({
-    required this.recipeId,
-    required this.day,
-    required this.mealType,
-  });
-}
-
-class PlannerScreen extends StatefulWidget {
-  final List<PlannedRecipe> plannedRecipes;
-
-  const PlannerScreen({
-    super.key,
-    required this.plannedRecipes,
-  });
-
-  @override
-  State<PlannerScreen> createState() => _PlannerScreenState();
-}
-
-class _PlannerScreenState extends State<PlannerScreen> {
   static const _mealIcons = {
-    'Breakfast': Icons.wb_sunny_outlined,
-    'Lunch': Icons.lunch_dining_outlined,
-    'Dinner': Icons.nightlight_outlined,
+    MealType.breakfast: Icons.wb_sunny_outlined,
+    MealType.lunch: Icons.lunch_dining_outlined,
+    MealType.dinner: Icons.nightlight_outlined,
   };
 
-  RecipeData? _findRecipe(String id) {
-    for (final recipe in recipeDatas) {
-      if (recipe.id == id) {
-        return recipe;
-      }
-    }
-    return null;
-  }
-
   // edit hari & meal type lewat bottom sheet
-  Future<void> _editRecipe(PlannedRecipe plannedRecipe) async {
+  Future<void> _editRecipe(
+    BuildContext context,
+    WidgetRef ref,
+    PlannerModel item,
+  ) async {
+    final notifier = ref.read(plannerProvider.notifier);
+
     final result = await PlannerSheet.show(
       context,
       title: 'Edit Planner',
       confirmLabel: 'Save Changes',
-      initialDay: plannedRecipe.day,
-      initialMealType: plannedRecipe.mealType,
-      onDelete: () => _removeRecipe(plannedRecipe),
+      initialDay: item.day,
+      initialMealType: item.mealType,
+      onDelete: () => notifier.delete(item.idPlanner),
     );
 
-    if (result == null || !mounted) return;
+    if (result == null || !context.mounted) return;
 
-    setState(() {
-      plannedRecipe.day = result.day;
-      plannedRecipe.mealType = result.mealType;
-    });
+    await notifier.move(item.idPlanner, result.day, result.mealType);
 
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.primary,
         content: Text(
-          'Moved to ${result.day} (${result.mealType})',
+          'Moved to ${result.day.label} (${result.mealType.label})',
           style: const TextStyle(color: AppColors.onPrimary),
         ),
       ),
     );
   }
 
-  // hapus planner
-  void _removeRecipe(PlannedRecipe plannedRecipe) {
-    setState(() {
-      widget.plannedRecipes.remove(plannedRecipe);
-    });
-  }
-
   // kartu per hari
-  Widget _dayCard(String day) {
-    final recipesForDay =
-        widget.plannedRecipes.where((item) => item.day == day).toList();
+  Widget _dayCard(
+    BuildContext context,
+    WidgetRef ref,
+    List<PlannerModel> items,
+    Day day,
+  ) {
+    final recipesForDay = items.where((item) => item.day == day).toList();
+    final count = recipesForDay.length;
 
     return Card(
       color: AppColors.surface,
@@ -101,23 +74,23 @@ class _PlannerScreenState extends State<PlannerScreen> {
         tilePadding: const EdgeInsets.symmetric(horizontal: 16),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         title: Text(
-          day,
+          day.label,
           style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
         ),
         subtitle: Text(
-          recipesForDay.isEmpty
+          count == 0
               ? 'Nothing planned'
-              : '${recipesForDay.length} recipes',
+              : '$count ${count == 1 ? 'recipe' : 'recipes'}',
           style: AppTextStyles.subtitle.copyWith(fontSize: 12),
         ),
         children: [
-          for (int i = 0; i < PlannerSheet.mealTypes.length; i++) ...[
+          for (final type in MealType.values) ...[
             const Divider(height: 1, thickness: 1, color: AppColors.divider),
             _mealSection(
-              PlannerSheet.mealTypes[i],
-              recipesForDay
-                  .where((r) => r.mealType == PlannerSheet.mealTypes[i])
-                  .toList(),
+              context,
+              ref,
+              type,
+              recipesForDay.where((r) => r.mealType == type).toList(),
             ),
           ],
         ],
@@ -126,7 +99,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   // bagian per meal type (Breakfast / Lunch / Dinner)
-  Widget _mealSection(String type, List<PlannedRecipe> items) {
+  Widget _mealSection(
+    BuildContext context,
+    WidgetRef ref,
+    MealType type,
+    List<PlannerModel> items,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
@@ -138,7 +116,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             children: [
               Icon(_mealIcons[type], size: 16, color: AppColors.accent),
               Text(
-                type,
+                type.label,
                 style: AppTextStyles.subtitle.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -156,23 +134,21 @@ class _PlannerScreenState extends State<PlannerScreen> {
               ),
             )
           else
-            for (final item in items) _recipeItem(item),
+            for (final item in items) _recipeItem(context, ref, item),
         ],
       ),
     );
   }
 
   // card resep
-  Widget _recipeItem(PlannedRecipe plannedRecipe) {
-    final meal = _findRecipe(plannedRecipe.recipeId);
-    if (meal == null) return const SizedBox.shrink();
-
+  Widget _recipeItem(BuildContext context, WidgetRef ref, PlannerModel item) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => DetailScreen(mealId: meal.id),
+          // detail diambil lagi dari API berdasarkan id resep
+          builder: (context) => DetailScreen(mealId: item.idRecipe),
         ),
       ),
       child: Container(
@@ -186,8 +162,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                meal.image,
+              child: Image.network(
+                item.imageUrl,
                 width: 40,
                 height: 40,
                 fit: BoxFit.cover,
@@ -205,7 +181,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
             Expanded(
               child: Text(
-                meal.name,
+                item.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.cardTitle.copyWith(
@@ -215,7 +191,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               ),
             ),
             InkWell(
-              onTap: () => _editRecipe(plannedRecipe),
+              onTap: () => _editRecipe(context, ref, item),
               customBorder: const CircleBorder(),
               child: Container(
                 width: 30,
@@ -238,7 +214,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final planner = ref.watch(plannerProvider);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -259,21 +237,27 @@ class _PlannerScreenState extends State<PlannerScreen> {
         backgroundColor: AppColors.primary,
         elevation: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(15, 16, 15, 8),
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              'Stay healthy, stay organized!',
-              style: AppTextStyles.subtitle.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w500,
+      body: planner.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Text('Error: $e', style: AppTextStyles.body),
+        ),
+        data: (items) => ListView(
+          padding: const EdgeInsets.fromLTRB(15, 16, 15, 8),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                'Stay healthy, stay organized!',
+                style: AppTextStyles.subtitle.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
-          for (final day in PlannerSheet.days) _dayCard(day),
-        ],
+            for (final day in Day.values) _dayCard(context, ref, items, day),
+          ],
+        ),
       ),
       bottomNavigationBar: const BottomNavigationBarWidget(),
     );

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../controller/planner_controller.dart';
 import '../controller/recipe_controller.dart';
 import '../models/recipe_model.dart';
 import '../widgets/bottom_navigation_bar_widget.dart';
 import '../widgets/planner_sheet.dart';
-import '../data/planner_data.dart';
-import '../screens/planner_screen.dart';
+import '../models/planner_model.dart';
 import '../theme.dart';
 
 class DetailScreen extends ConsumerWidget {
@@ -16,7 +16,11 @@ class DetailScreen extends ConsumerWidget {
     required this.mealId,
   });
 
-  Future<void> _addToPlanner(BuildContext context, Meals meal) async {
+  Future<void> _addToPlanner(
+    BuildContext context,
+    WidgetRef ref,
+    Meals meal,
+  ) async {
     final result = await PlannerSheet.show(
       context,
       title: 'Add to Planner',
@@ -25,19 +29,17 @@ class DetailScreen extends ConsumerWidget {
 
     if (result == null || !context.mounted) return;
 
-    plannedRecipes.add(
-      PlannedRecipe(
-        recipeId: meal.idMeal ?? '',
-        day: result.day,
-        mealType: result.mealType,
-      ),
-    );
+    // simpan ke SQLite lewat plannerProvider, PlannerScreen otomatis ikut update
+    await ref
+        .read(plannerProvider.notifier)
+        .add(meal, result.day, result.mealType);
 
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.primary,
         content: Text(
-          'Added recipe to ${result.day}',
+          'Added recipe to ${result.day.label} (${result.mealType.label})',
           style: const TextStyle(color: AppColors.onPrimary),
         ),
       ),
@@ -62,11 +64,11 @@ class DetailScreen extends ConsumerWidget {
               appBar: AppBar(),
               body: const Center(child: Text('Recipe not found')),
             )
-          : _buildDetail(context, meal),
+          : _buildDetail(context, ref, meal),
     );
   }
 
-  Widget _buildDetail(BuildContext context, Meals meal) {
+  Widget _buildDetail(BuildContext context, WidgetRef ref, Meals meal) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Padding(
@@ -131,7 +133,6 @@ class DetailScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
@@ -146,9 +147,10 @@ class DetailScreen extends ConsumerWidget {
                               ),
                               const SizedBox(width: 8),
                               ElevatedButton.icon(
-                                onPressed: () => _addToPlanner(context, meal),
+                                onPressed: () =>
+                                    _addToPlanner(context, ref, meal),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,   
+                                  backgroundColor: AppColors.primary,
                                   foregroundColor: AppColors.onPrimary,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
@@ -169,7 +171,7 @@ class DetailScreen extends ConsumerWidget {
                                   'Add to Planner',
                                   style: AppTextStyles.button.copyWith(
                                     fontSize: 14,
-                                    color: AppColors.onPrimary, 
+                                    color: AppColors.onPrimary,
                                   ),
                                 ),
                               ),
@@ -179,11 +181,10 @@ class DetailScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                               Text(
-                                    meal.strCategory ?? '',
-                                    style: AppTextStyles.subtitle,
+                              Text(
+                                meal.strCategory ?? '',
+                                style: AppTextStyles.subtitle,
                               ),
-                              
                               Divider(
                                 height: 20,
                                 color: AppColors.divider,
@@ -191,7 +192,6 @@ class DetailScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          
 
                           // Ingredients
                           Column(
@@ -223,26 +223,25 @@ class DetailScreen extends ConsumerWidget {
                             ],
                           ),
 
+                          // Instructions
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                            'Instructions',
-                            style: AppTextStyles.cardTitle.copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          Text(
-                            meal.strInstructions ?? '',
-                            style: AppTextStyles.body.copyWith(
-                              height: 1.5,
-                            ),
-                          ),
-                          ],
+                                'Instructions',
+                                style: AppTextStyles.cardTitle.copyWith(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                meal.strInstructions ?? '',
+                                style: AppTextStyles.body.copyWith(
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

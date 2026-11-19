@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../screens/home_screen.dart';
 import '../screens/planner_screen.dart';
-import '../data/planner_data.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   const BottomNavigationBarWidget({super.key});
@@ -30,9 +29,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
           context,
           MaterialPageRoute(
             settings: const RouteSettings(name: '/planner'),
-            builder: (context) => PlannerScreen(
-              plannedRecipes: plannedRecipes,
-            ),
+            builder: (context) => const PlannerScreen()
           ),
         );
       }

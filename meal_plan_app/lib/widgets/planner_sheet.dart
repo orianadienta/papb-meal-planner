@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../models/planner_model.dart';
 import '../theme.dart';
 
 class PlannerSelection {
-  final String day;
-  final String mealType;
+  final Day day;
+  final MealType mealType;
 
   const PlannerSelection({required this.day, required this.mealType});
 }
@@ -11,37 +12,25 @@ class PlannerSelection {
 class PlannerSheet extends StatefulWidget {
   final String title;
   final String confirmLabel;
-  final String initialDay;
-  final String initialMealType;
-  final VoidCallback? onDelete; 
+  final Day initialDay;
+  final MealType initialMealType;
+  final VoidCallback? onDelete;
 
   const PlannerSheet({
     super.key,
     required this.title,
     required this.confirmLabel,
-    this.initialDay = 'Monday',
-    this.initialMealType = 'Breakfast',
+    this.initialDay = Day.monday,
+    this.initialMealType = MealType.breakfast,
     this.onDelete,
   });
-
-  static const days = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-
-  static const mealTypes = ['Breakfast', 'Lunch', 'Dinner'];
 
   static Future<PlannerSelection?> show(
     BuildContext context, {
     required String title,
     required String confirmLabel,
-    String initialDay = 'Monday',
-    String initialMealType = 'Breakfast',
+    Day initialDay = Day.monday,
+    MealType initialMealType = MealType.breakfast,
     VoidCallback? onDelete,
   }) {
     return showModalBottomSheet<PlannerSelection>(
@@ -66,8 +55,8 @@ class PlannerSheet extends StatefulWidget {
 }
 
 class _PlannerSheetState extends State<PlannerSheet> {
-  late String _day = widget.initialDay;
-  late String _mealType = widget.initialMealType;
+  late Day _day = widget.initialDay;
+  late MealType _mealType = widget.initialMealType;
 
   OutlineInputBorder _border(Color color) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -112,7 +101,7 @@ class _PlannerSheetState extends State<PlannerSheet> {
 
             _Section(
               label: 'DAY',
-              child: DropdownButtonFormField<String>(
+              child: DropdownButtonFormField<Day>(
                 value: _day,
                 isExpanded: true,
                 dropdownColor: AppColors.surface,
@@ -133,8 +122,8 @@ class _PlannerSheetState extends State<PlannerSheet> {
                   focusedBorder: _border(AppColors.primary),
                 ),
                 items: [
-                  for (final d in PlannerSheet.days)
-                    DropdownMenuItem(value: d, child: Text(d)),
+                  for (final d in Day.values)
+                    DropdownMenuItem(value: d, child: Text(d.label)),
                 ],
                 onChanged: (v) {
                   if (v != null) setState(() => _day = v);
@@ -147,10 +136,10 @@ class _PlannerSheetState extends State<PlannerSheet> {
               child: Row(
                 spacing: 8,
                 children: [
-                  for (final m in PlannerSheet.mealTypes)
+                  for (final m in MealType.values)
                     Expanded(
                       child: _OptionChip(
-                        label: m,
+                        label: m.label,
                         selected: m == _mealType,
                         onTap: () => setState(() => _mealType = m),
                       ),

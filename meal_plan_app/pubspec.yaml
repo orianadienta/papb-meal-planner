@@ -38,6 +38,7 @@ dependencies:
   google_fonts: ^8.2.1
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
+  sqflite: ^2.4.6
 
 dev_dependencies:
   flutter_test:
@@ -74,7 +75,8 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  image_path: "assets/mealplanner.png"
+  ios: false
+  image_path: "assets/meal_planner.png"
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 
