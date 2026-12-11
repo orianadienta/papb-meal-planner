@@ -1,4 +1,4 @@
-# 🍽️ Meal Plan
+# 🍽️ Meal Planner
 
 Aplikasi mobile (Flutter) untuk mencari resep makanan dan menyusun **perencana makan mingguan** (Senin–Minggu × Sarapan/Makan Siang/Makan Malam). Dibuat sebagai proyek mata kuliah Pemrograman Aplikasi Berbasis Perangkat Bergerak (PAPB).
 
