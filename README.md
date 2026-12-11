@@ -99,7 +99,7 @@ flutter build appbundle --release
 ## 🔒 Kebijakan Privasi
 
 Halaman kebijakan privasi di-host lewat GitHub Pages:
-`https://orianadienta.github.io/papb-meal-planner/privacy-policy.html`
+`https://github.com/orianadienta/mealplanner-privacy/deployments/github-pages`
 
 ## 📸 Tangkapan Layar
 
